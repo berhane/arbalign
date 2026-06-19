@@ -1,8 +1,15 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 import sys
+import os
 import subprocess
 import argparse
+
+# Add the Scripts directory to the path so genTypes and genConn can be imported
+_scripts_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Scripts')
+sys.path.insert(0, _scripts_dir)
+from genTypes import gen_types
+from genConn import gen_conn
 
 def read_and_write_xyz(InFile, OutFile, AlignBy):
    """
@@ -16,7 +23,6 @@ def read_and_write_xyz(InFile, OutFile, AlignBy):
    in_xyz = open(InFile, "r")
    num_atoms = int(in_xyz.readline().strip())
    in_xyz.readline()
-   #print AlignBy
    unsorted_labels = []
    unsorted_coords = []
    for i in range(num_atoms):
@@ -28,7 +34,6 @@ def read_and_write_xyz(InFile, OutFile, AlignBy):
          unsorted_labels[i] = str(unsorted_labels[i].split("-")[0])
       else:
          AlignBy = 'l'
-         #str(unsorted_labels[i])
       unsorted_coords.append([float(line[1]), float(line[2]), float(line[3])])
    in_xyz.close()
 
@@ -50,59 +55,52 @@ def coords_to_xyz(labels, coords):
 
 def main():
 
-   scrdir = sys.path[0]
+   scrdir = os.path.dirname(os.path.abspath(__file__))
    description = """
 This script is a driver to the Kuhn-Munkres alignment script to optimally align two
 arbitrarily ordered isomers. Given two isomers A and B whose Cartesian
 coordinates are given in XYZ format, it will optimally align B on A to minimize
 the Kabsch root-mean-square deviation (RMSD) between structure A and B after
 
-1) a Kuhn-Munkres assignment/reordering (quick) 
+1) a Kuhn-Munkres assignment/reordering (quick)
 2) a Kuhn-Munkres assignment/reordering factoring in axes swaps and reflections (~48x slower)
 
 We recommend the second method although the first one would still be better
-than RMSD calculations without atom reorderings.  
+than RMSD calculations without atom reorderings.
 
 A web server with this implementation is available at http://www.arbalign.org
 
 While this script is kept as minimal as possible in order to ensure ease of use
-and portability, it does require these two Python packages beyond what's
-included in standard python installations.
+and portability, it does require these Python packages:
 
-1) Python Numpy module 
-2) Python Hungarian module by Harold Cooper 
-   (Hungarian: Munkres' Algorithm for the Linear Assignment Problem in Python.
-   https://github.com/Hrldcpr/Hungarian) 
-   This is a wrapper to a fast C++ implementation of the Kuhn-Munkres algorithm.
-   The installation instructions are described at https://github.com/Hrldcpr/Hungarian
+1) Python Numpy module
+2) Python SciPy module (for the Kuhn-Munkres / Hungarian algorithm)
 
-Other optional tools if you plan to align molecules by atom type or connectivity instead of atom
-label alone are:
+Optional tools for aligning by atom type or connectivity instead of atom label:
 
 1) PrinCoords.py - using principal coordinates generally yields better
-   alignment (lower RMSDs).  A Python script to convert molecules from arbitrary
+   alignment (lower RMSDs). A Python script to convert molecules from arbitrary
    to principal coordinate system is included.
 
-2) genType.csh and genConn.csh -- in cases where one wants to use atom types including connectivity and
-   hybridization information, it is necessary to use OpenBabel to convert the
-   Cartesian coordinates to SYBYL Mol2 (sy2) and MNA (mna) formats. These two shell scripts will
-   take the SYBYL Mol2 (sy2) and MNA (mna) information and cast the atom name in the XYZ file to
-   reflect that information. 
+2) Scripts/genTypes.py and Scripts/genConn.py -- these Python scripts use
+   OpenBabel's Python bindings (openbabel-wheel) to cast the atom name in the
+   XYZ file to SYBYL Mol2 types or MNA connectivity codes, respectively.
+   Install OpenBabel bindings with: pip install openbabel-wheel
 
 """
 
    epilog = """
 The code will provide the following:
 1) The initial Kabsch RMSD
-2) The final Kabsch RMSD after the application of the Kuhn-Munkres algorithm 
+2) The final Kabsch RMSD after the application of the Kuhn-Munkres algorithm
 3) The coordinates corresponding to the best alignment of B on A to a file called B-aligned_to-A.xyz
 
 If you find this script useful for any publishable work, please cite the corresponding paper:
   Berhane Temelso, Joel M. Mabey, Toshiro Kubota, Nana Appiah-padi, George C. Shields
-  J. Chem. Info. Model. X(Y), 2016
+  J. Chem. Info. Model. 2017, 57(5), 1045-1054
 """
 
-  # Parse arguments and provide usage information when necessary
+   # Parse arguments and provide usage information when necessary
    parser = argparse.ArgumentParser( description=description, formatter_class=argparse.RawDescriptionHelpFormatter,epilog=epilog)
 
    parser.add_argument('xyz1', metavar='A.xyz', type=str)
@@ -117,12 +115,13 @@ If you find this script useful for any publishable work, please cite the corresp
            help='match atoms by l-label, SYBYL t-type, or NMA connectivity (-c). \
                 The default is by atom label (-l)')
    args = parser.parse_args()
-   # See if noHydrogens or simple options are selected
-   if args.noHydrogens :
+
+   # Build the flag list to pass through to ArbAlign.py
+   if args.noHydrogens:
        if args.simple:
-         sargs = str('-sn') 
+         sargs = ['-s', '-n']
        else:
-         sargs = str('-n')
+         sargs = ['-n']
        in_xyz1 = str(args.xyz1.split(".xyz")[0]) + "-noHydrogens" + ".xyz"
        in_xyz2 = str(args.xyz2.split(".xyz")[0]) + "-noHydrogens" + ".xyz"
        ref_file = in_xyz1
@@ -132,7 +131,7 @@ If you find this script useful for any publishable work, please cite the corresp
        t_OutFile = "t-"+ str(args.xyz2.split(".xyz")[0])  + "-aligned_to-t-" + str(args.xyz1.split(".xyz")[0])  + "-noHydrogens.xyz"
        c_OutFile = "c-"+ str(args.xyz2.split(".xyz")[0])  + "-aligned_to-c-" + str(args.xyz1.split(".xyz")[0])  + "-noHydrogens.xyz"
    elif args.simple:
-       sargs = str('-s')
+       sargs = ['-s']
        in_xyz1 = str(args.xyz1)
        in_xyz2 = str(args.xyz2)
        ref_file = in_xyz1
@@ -142,7 +141,7 @@ If you find this script useful for any publishable work, please cite the corresp
        t_OutFile = "t-" + str(in_xyz2.split(".xyz")[0]) + "-aligned_to-t-" + str(in_xyz1)
        c_OutFile = "c-" + str(in_xyz2.split(".xyz")[0]) + "-aligned_to-c-" + str(in_xyz1)
    else:
-       sargs = str('-z') 
+       sargs = []
        in_xyz1 = str(args.xyz1)
        in_xyz2 = str(args.xyz2)
        ref_file = in_xyz1
@@ -152,30 +151,32 @@ If you find this script useful for any publishable work, please cite the corresp
        t_OutFile = "t-" + str(args.xyz2.split(".xyz")[0]) + "-aligned_to-t-" + str(args.xyz1)
        c_OutFile = "c-" + str(args.xyz2.split(".xyz")[0]) + "-aligned_to-c-" + str(args.xyz1)
 
+   arbalign = os.path.join(scrdir, 'ArbAlign.py')
+
    if args.by == 'l':
-      subprocess.call([str(scrdir)+"/ArbAlign.py", sargs, args.xyz1, args.xyz2])
+      subprocess.call([sys.executable, arbalign] + sargs + [args.xyz1, args.xyz2])
       read_and_write_xyz(ref_file, 'reference.xyz', 'l')
       read_and_write_xyz(OutFile, 'molecule-aligned_to-reference.xyz', 'l')
    elif args.by == 't':
-      tprin_file1 = str("t-") + str(args.xyz1)
-      tprin_file2 = str("t-") + str(args.xyz2)
-      subprocess.call([str(scrdir)+"/genTypes.csh", args.xyz1])
-      subprocess.call([str(scrdir)+"/genTypes.csh", args.xyz2])
-      subprocess.call([str(scrdir)+"/ArbAlign.py", sargs, tprin_file1, tprin_file2])
+      tprin_file1 = "t-" + str(args.xyz1)
+      tprin_file2 = "t-" + str(args.xyz2)
+      gen_types(args.xyz1)
+      gen_types(args.xyz2)
+      subprocess.call([sys.executable, arbalign] + sargs + [tprin_file1, tprin_file2])
       OutFile = t_OutFile
       read_and_write_xyz(t_ref_file, 'reference.xyz', 't')
       read_and_write_xyz(OutFile, 'molecule-aligned_to-reference.xyz', 't')
    elif args.by == 'c':
-      cprin_file1 = str("c-") + str(args.xyz1)
-      cprin_file2 = str("c-") + str(args.xyz2)
-      subprocess.call([str(scrdir)+"/genConn.csh", args.xyz1])
-      subprocess.call([str(scrdir)+"/genConn.csh", args.xyz2])
-      subprocess.call([str(scrdir)+"/ArbAlign.py", sargs, cprin_file1, cprin_file2])
+      cprin_file1 = "c-" + str(args.xyz1)
+      cprin_file2 = "c-" + str(args.xyz2)
+      gen_conn(args.xyz1)
+      gen_conn(args.xyz2)
+      subprocess.call([sys.executable, arbalign] + sargs + [cprin_file1, cprin_file2])
       OutFile = c_OutFile
       read_and_write_xyz(c_ref_file, 'reference.xyz', 'c')
       read_and_write_xyz(OutFile, 'molecule-aligned_to-reference.xyz', 'c')
    else:
-       print "Error: unsure how to perform the alignment"
+       print("Error: unsure how to perform the alignment")
 
 
 if __name__ == "__main__":
