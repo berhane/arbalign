@@ -1,126 +1,150 @@
-# Purpose
-ArbAlign is a small tool for optimally aligning two arbitrarily ordered isomers using the
-Hungarian or Kuhn-Munkres algorithm. The final ordering of the two isomers should give the lowest
-root mean-square distance (RMSD) between the two structures.
-![alt text](Images/arbalign-description.png "ArbAlign")
+# ArbAlign (v2)
 
-# Contents
-The repo contains the following items:
-* `Examples` - a directory containing coordinates of different molecular systems to play around with
-* `Paper` - the manuscript and supporting information of the companion paper to this work
-* `ArbAlign-driver.py` - a Python source code for the munkresRMSD script,
-* `ArbAlign.py/ ArbAlign-standard.py/` - a Python script using the [faster implementation of Hungarian algorithm](https://github.com/Hrldcpr/Hungarian)
-* `ArbAlign-scipy.py/` - a Python script using the [slower SciPy implementation of Hungarian algorithm](https://docs.scipy.org/doc/scipy-0.18.1/reference/generated/scipy.optimize.linear_sum_assignment.html)
-* `PrinCoords.py` - a Python source code for calculating principal coordinates
-* `genTypes.csh` – a shell script to use OpenBabel to convert a Cartesian (XYZ) file to a SYBYL Mol2 file formatted as a conventional XYZ file
-* `genConn.csh` – a shell script to use OpenBabel to convert a Cartesian (XYZ) file to a NMA connectivity file formatted as a conventional XYZ file
-* `RMSD-Kabsch.py` - a Python script for calculating RMSDs by Jimmy Charnley Kromann (jimmy@charnley.dk) and Lars Bratholm's script from https://github.com/charnley/rmsd - Accessed on Nov 10, 2015. Please see rmsd-script/LICENSE for usage rights.
+Optimal alignment of arbitrarily ordered molecular isomers using the
+Kuhn-Munkres / Hungarian algorithm and Kabsch RMSD.
 
-# Usage
-`ArbAlign-driver.py` is a Python driver script to run Hungarian optimal RMSD matching.
-ArbAlign can be used either as a command line or web tool. The command line tool has a driver script
-that can take in many options or resort to sensible defaults when necessary.
+## Background
+
+When comparing two molecular structures that are isomers of each other their
+atoms may appear in any order.  A naïve atom-by-atom RMSD is meaningless unless
+the atoms are matched optimally first.  ArbAlign:
+
+1. Groups atoms by element (or, optionally, by SYBYL type or MNA connectivity).
+2. For each group, finds the optimal one-to-one atom assignment via the
+   Kuhn-Munkres (Hungarian) algorithm (`scipy.optimize.linear_sum_assignment`).
+3. Tries all 48 combinations of axis permutations and sign flips to escape
+   local minima that arise from symmetric point groups.
+4. Applies the full Kabsch rotation to superpose the aligned structure onto
+   the reference.
+
+If you use ArbAlign in published research, please cite:
+
+> Berhane Temelso, Joel M. Mabey, Toshiro Kubota, Nana Appiah-padi,
+> George C. Shields.  *J. Chem. Info. Model.* **2017**, *57*(5), 1045–1054.
+> https://doi.org/10.1021/acs.jcim.6b00546
+
+---
+
+## Installation
+
+```bash
+# Core (no optional dependencies)
+pip install -e .
+
+# With SYBYL-type and MNA connectivity labelling
+pip install -e ".[openbabel]"
+
+# Development (adds pytest)
+pip install -e ".[dev]"
+```
+
+Python 3.6+ and NumPy ≥ 1.17 / SciPy ≥ 1.3 are required.
+
+---
+
+## Quick start
+
+```bash
+# Full search (48 axis combos, element-label matching — default)
+arbalign Mol-A.xyz Mol-B.xyz
+
+# Fast mode (skip axis search)
+arbalign -s Mol-A.xyz Mol-B.xyz
+
+# Ignore hydrogens
+arbalign -n Mol-A.xyz Mol-B.xyz
+
+# Match by SYBYL atom type (requires openbabel-wheel)
+arbalign -b t Mol-A.xyz Mol-B.xyz
+
+# Match by MNA connectivity (requires openbabel-wheel)
+arbalign -b c Mol-A.xyz Mol-B.xyz
+
+# Verbose output (print every candidate RMSD)
+arbalign -v Mol-A.xyz Mol-B.xyz
+```
+
+You can also invoke via `python -m arbalign`.
+
+---
+
+## Python API
+
+```python
+from arbalign import Molecule, align
+
+mol_a = Molecule.from_xyz("Mol-A.xyz")
+mol_b = Molecule.from_xyz("Mol-B.xyz")
+
+result = align(mol_a, mol_b)
+print(f"Best RMSD: {result.best_rmsd:.3f} Å")
+print(f"Swap:      {result.swap}")
+print(f"Reflect:   {result.reflection}")
+
+# result.aligned is a Molecule in the original B atom order,
+# with coordinates superposed onto A.
+result.aligned.to_xyz("Mol-B-aligned.xyz")
+```
+
+### `Molecule`
+
+| Method / attribute | Description |
+|---|---|
+| `Molecule.from_xyz(path, no_hydrogens=False)` | Read XYZ file |
+| `mol.to_xyz(path, title=None)` | Write XYZ file |
+| `mol.labels` | `list[str]` of element/type labels |
+| `mol.coords` | `ndarray` shape `(N, 3)` |
+| `mol.element_counts()` | `{element: count}` |
+| `mol.unique_elements()` | sorted unique labels |
+| `mol.indices_of(element)` | indices matching label |
+| `mol.centroid()` | geometric centroid |
+| `mol.centered()` | copy translated to origin |
+| `mol.with_labels(new_labels)` | copy with different labels |
+| `mol.sorted_copy()` | `(sorted_mol, orig_indices)` |
+| `mol.validate_compatible(other)` | raises `ValueError` on mismatch |
+
+### `align`
+
+```python
+align(mol_a, mol_b, simple=False, verbose=False) -> AlignResult
+```
+
+| `AlignResult` attribute | Description |
+|---|---|
+| `initial_rmsd` | Kabsch RMSD before any reordering |
+| `sorted_rmsd` | Kabsch RMSD after sorting both by element |
+| `best_rmsd` | Kabsch RMSD after optimal reordering + axes search |
+| `swap` | Best axis permutation tuple e.g. `(0, 2, 1)` |
+| `reflection` | Best sign-flip tuple e.g. `(-1, 1, 1)` |
+| `aligned` | `Molecule` in original B order, superposed onto A |
+
+---
+
+## Running tests
+
+```bash
+pytest tests/ -v
+```
+
+---
+
+## Repository layout
 
 ```
-Usage: ArbAlign-driver.py [-b/--by {l, t, c}] [-n/--noHydrogens] [-s/--simple] A.xyz B.xyz
-
-   -b {l,t,c}, --by {l,t,c}
-     Match atoms by l-label, SYBYL t-type, or NMA connectivity (-c).
-     The default is by atom label (-l)
-   -s, --simple
-     Perform Kuhn-Munkres assignment reordering without axes swaps and reflections.
-     The default is to perform axes swaps and reflections
-   -n, --noHydrogens
-     Ignore hydrogens.
-     The default is to include all atoms
-   -v, --verbose     
-    prints detailed output. The default is to print minimal amount of information
+Arbalign-improved/
+├── arbalign/
+│   ├── __init__.py      # public API exports
+│   ├── __main__.py      # python -m arbalign entry point
+│   ├── cli.py           # argparse CLI (replaces ArbAlign-driver.py + ArbAlign.py)
+│   ├── molecule.py      # Molecule class and XYZ I/O
+│   ├── core.py          # Kabsch RMSD / superpose / rotation
+│   ├── align.py         # Kuhn-Munkres + 48-isometry search
+│   └── labeling.py      # SYBYL / MNA relabelling via OpenBabel
+├── tests/
+│   ├── conftest.py
+│   ├── test_core.py
+│   ├── test_molecule.py
+│   ├── test_align.py
+│   └── fixtures/        # Mol-A.xyz, Mol-B.xyz, 10-1.xyz, 10-2.xyz
+└── pyproject.toml
 ```
-# Examples
-
-`ArbAlign.py  A.xyz B.xyz`
-
-`ArbAlign-driver.py  A.xyz B.xyz`
-
-`ArbAlign-driver.py --by c --noHydrogens A.xyz B.xyz`
-
-`ArbAlign-driver.py --simple --noHydrogens A.xyz B.xyz`
-
-## Alignment by label, atom type or NMA connectivity
-```
-   -b {l,t,c},
-   --by {l,t,c}
-```
-The default is to align the isomers by element or atom label (-l). If one wants to align the isomers
-by the elements' SYBYL atom type or NMA connectivity, the driver needs to interface with OpenBabel.
-Match atoms by l-label, SYBYL t-type, or NMA connectivity (-c).
-
-## Consider all axes swaps and reflections or original axes only
-```
-   -s,
-   --simple
-```
-Perform Kuhn-Munkres assignment reordering without axes swaps and reflections.
-The default is to perform axes swaps and reflections
-
-## Consider all atoms or heavy atoms only
-```
-   -n,
-   --noHydrogens
-```
-Ignore hydrogens.
-The default is to include all atoms
-
-# Requirements
-## Python 2.7+
-* Python `numpy` module. If you don't have it already, you can install it using `pip`
-   * `pip install numpy`
-* Python `hungarian` module.
-   * `pip install hungarian`
-   * If you want to install it from source, please see https://github.com/Hrldcpr/Hungarian. You would either want to copy the file `build/lib-XXX/hungarian.so` into a location that's included in your `$PYTHONPATH` or whatever directory you are running ArbAlign from.
-* If you prefer to use the slower `scipy` linear assignment solver, you would need to install it
-  using pip :  `pip install scipy`.
-
-## Other Tools Needed to Align by Atom Type or Connectivity
-* `OpenBabel` - We use OpenBabel to convert Cartesian coordinates (XYZ) to formats containing atmm types including connectivity and hybridization information. It is necessary to use OpenBabel to convert the Cartesian coordinates to SYBYL Mol2 (sy2) and MNA (mna) formats.
-* `genTypes.csh` - a small shell script which converts XYZ file to SYBYL Mol2 (sy2) format and recasts the atom label to contain atom type information.
-* `genConn.csh` - a small shell script which converts XYZ file to NMA (nma) format and recasts the atom label to contain atom's bonding/connectivity information.
-
-
-# Output
-If the pairs of structures pass a sanity test, the tool will align them optimally and provide the
-following information.
-* The initial Kabsch RMSD,
-* The Kuhn-Munkres reorderings for each atom and the corresponding RMSDs,
-* The final Kabsch RMSD after the application of the Kuhn-Munkres algorithm, and
-* The coordinates corresponding to the best alignment of the second structure with the first.
-
-For example, aligning `Examples/Simple/Mol-A` and `Examples/Simple/Mol-B` using `ArbAlign-driver.py  Mol-A.xyz Mol-B.xyz` would print
-<pre>
-[('H', 17), ('C', 13), ('O', 4), ('N', 3)]
-C Swap: (0, 1, 2) Refl: (1, 1, 1) RMSD: 3.6057335750670982 [1, 0, 5, 6, 4, 9, 3, 7, 8, 2, 10, 11, 12]
-H Swap: (0, 1, 2) Refl: (1, 1, 1) RMSD: 2.7427738425469443 [0, 3, 4, 1, 6, 7, 5, 2, 10, 9, 8, 12, 11, 15, 14, 16, 13]
-N Swap: (0, 1, 2) Refl: (1, 1, 1) RMSD: 2.7427738425469443 [0, 1, 2]
-O Swap: (0, 1, 2) Refl: (1, 1, 1) RMSD: 2.725809328162452 [0, 1, 3, 2]
-.
-.
-(48x)
-.
-.
-Swap Transform: (0, 1, 2)
-Reflection Transform: (-1, -1, -1)
-Initial unsorted RMSD: 3.996
-Initial   sorted RMSD: 3.388
-Best             RMSD: 0.746
-Best alignment of Mol-B.xyz with Mol-A.xyz is written to Mol-B-aligned_to-Mol-A.xyz
-</pre>
-
-One can generate a graphic representation of the alignment using [UCSF Chimera](https://www.cgl.ucsf.edu/chimera/) that would look something like this:
-![alt text](Images/arbalign-example.png "Example of an alignment")
-
-
-# Citation
-If you find this tool useful for any publishable work, please cite the companion paper:
-
-Berhane Temelso, Joel M. Mabey, Toshiro Kubota, Nana Appiah-padi, George C. Shields.  `J. Chem. Info. Model.` **2017**, 57 (5), 1045–1054
-http://doi.org/10.1021/acs.jcim.6b00546
