@@ -1,4 +1,4 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 """ Calculate RMSD between two XYZ files
 
@@ -104,7 +104,7 @@ def rmsd(V, W):
   return numpy.sqrt(rmsd/N)
 
 
-def get_coordinates(filename,Hs):
+def get_coordinates(filename, Hs):
   """ Get coordinates from filename.
 
   Get coordinates from a filename.xyz and return a vectorset with all the
@@ -118,8 +118,8 @@ def get_coordinates(filename,Hs):
   V = []
 
   # Skip the first two lines
-  for _ in xrange(2):
-    f.next()
+  for _ in range(2):
+    next(f)
 
   if Hs == "noH":
     for line in f:
@@ -159,7 +159,7 @@ The script will return three RMSD values;
 """
 
   if len(args) < 2:
-    print usage
+    print(usage)
     sys.exit(0)
 
   mol1 = args[0]
@@ -169,10 +169,8 @@ The script will return three RMSD values;
   else:
     Hstatus = []
 
-  P = get_coordinates(mol1,Hstatus)
-  Q = get_coordinates(mol2,Hstatus)
-
-  #print "Normal RMSD:", rmsd(P, Q)
+  P = get_coordinates(mol1, Hstatus)
+  Q = get_coordinates(mol2, Hstatus)
 
   # Create the centroid of P and Q which is the geometric center of a
   # N-dimensional region and translate P and Q onto that center.
@@ -182,10 +180,4 @@ The script will return three RMSD values;
   P -= Pc
   Q -= Qc
 
-  print "%-.3f" %kabsch(P, Q)
-  #print kabsch(P, Q)
-  #print "Kabsch RMSD:", kabsch(P, Q)
-  #print "Fitted RMSD:", fit(P, Q)
-  #print "Molecule1 Molecule2    Normal    Kabsch   Fitted"
-  #print "--------- --------     ------    ------   ------"
-  #print "%- 10s  %- 10s  %- .3f  %- .3f  %- .3f" %(mol1, mol2,  rmsd(P, Q), kabsch(P, Q), fit(P, Q))
+  print("%-.3f" % kabsch(P, Q))

@@ -1,10 +1,9 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 import sys
 import numpy as np
-#import hungarian
 from scipy.optimize import linear_sum_assignment
-from collections import Counter 
+from collections import Counter
 import operator
 import argparse
 
@@ -15,7 +14,7 @@ def kabsch(A, B):
 
    Calculate RMSD between two XYZ files
 
-   by: Jimmy Charnley Kromann <jimmy@charnley.dk> and 
+   by: Jimmy Charnley Kromann <jimmy@charnley.dk> and
    Lars Andersen Bratholm <larsbratholm@gmail.com>
    project: https://github.com/charnley/rmsd
    license: https://github.com/charnley/rmsd/blob/master/LICENSE
@@ -85,8 +84,7 @@ def read_xyz(filename, noHydrogens):
    unsorted_coords = []
    for i in range(num_atoms):
       line = xyz.readline().strip().split()
-      #if noHydrogens and line[0].upper() == "H" : 
-      if noHydrogens and line[0].upper().startswith("H") : 
+      if noHydrogens and line[0].upper().startswith("H") :
          continue
       else:
          unsorted_labels.append(line[0].upper())
@@ -104,7 +102,7 @@ def sorted_xyz(filename, noHydrogens):
    Returns a tuple (a, b) sorted by atom labels and coordinates
     where a is a list of coordinate labels and b is a set of coordinates
    (i.e) a = ["O", "H", "H"], b = [[x0,y0,z0],[x1,y1,z1],[x2,y2,z2]]
-   Sorts the file by atom labels first and coordinates second 
+   Sorts the file by atom labels first and coordinates second
    such that atoms of the same label/type are grouped together
    """
    xyz = open(filename, "r")
@@ -118,7 +116,7 @@ def sorted_xyz(filename, noHydrogens):
    atomcount = 0
    for i in range(num_atoms):
       line = xyz.readline().strip().split()
-      if noHydrogens and line[0].upper().startswith("H") : 
+      if noHydrogens and line[0].upper().startswith("H") :
          continue
       else:
          sortedlines.append([line[0].upper(),float(line[1]), float(line[2]), float(line[3]), atomcount])
@@ -131,8 +129,6 @@ def sorted_xyz(filename, noHydrogens):
       sortedlabels.append(sortedlines[i][0])
       sortedcoords.append([float(sortedlines[i][1]), float(sortedlines[i][2]), float(sortedlines[i][3])])
       sortedorder.append(sortedlines[i][4])
-   xyz.close()
-   #print sortedlabels
    NA = len(sortedlabels)
    return sortedlabels, sortedcoords, NA, sortedorder
 
@@ -183,7 +179,7 @@ def transform_atoms(coords, swap, reflect, atom_indices):
 
 def permute_coords(coords, permutation):
    """
-   UNUSED at the moment 
+   UNUSED at the moment
 
    coords - a set of coordinates
    permutation - permutation of atoms (i.e. [0, 2, 3, 1])
@@ -207,12 +203,12 @@ def permute_atoms(coords, permutation, atom_indices):
    for i in range(len(permutation)):
       j = atom_indices[permutation[i]]
       k = atom_indices[i]
-      new_coords[k] = coords[j] 
+      new_coords[k] = coords[j]
    return new_coords
 
 def permute_all_atoms(labels, coords, permutation):
    """
-   labels - atom labels 
+   labels - atom labels
    coords - a set of coordinates
    permuation - a permutation of atoms
 
@@ -249,7 +245,7 @@ def coords_to_xyz(labels, coords):
 
 def write_to_xyz(num_atoms, name, labels, coords):
    """
-   num_atoms - number of atoms 
+   num_atoms - number of atoms
    name - name of file to write coordinates to
    labels - a list of coordinate labels ("Elements")
    coords - a list of XYZ coordinates
@@ -270,11 +266,11 @@ arbitrarily ordered isomers. Given two isomers A and B whose Cartesian
 coordinates are given in XYZ format, it will optimally align B on A to minimize
 the Kabsch root-mean-square deviation (RMSD) between structure A and B after
 
-1) a Kuhn-Munkres assignment/reordering (quick) 
+1) a Kuhn-Munkres assignment/reordering (quick)
 2) a Kuhn-Munkres assignment/reordering factoring in axes swaps and reflections (~48x slower)
 
 We recommend the second method although the first one would still be better
-than RMSD calculations without atom reorderings.  
+than RMSD calculations without atom reorderings.
 
 A web server with this implementation is available at http://www.arbalign.org
 
@@ -282,12 +278,9 @@ While this script is kept as minimal as possible in order to ensure ease of use
 and portability, it does require these two Python packages beyond what's
 included in standard python installations.
 
-1) Python Numpy module 
-2) Python Hungarian module by Harold Cooper 
-   (Hungarian: Munkres' Algorithm for the Linear Assignment Problem in Python.
-   https://github.com/Hrldcpr/Hungarian) 
-   This is a wrapper to a fast C++ implementation of the Kuhn-Munkres algorithm.
-   The installation instructions are described at https://github.com/Hrldcpr/Hungarian
+1) Python Numpy module
+2) Python SciPy module (uses scipy.optimize.linear_sum_assignment for the
+   Kuhn-Munkres / Hungarian algorithm)
 
 Other optional tools are:
 
@@ -297,7 +290,7 @@ Other optional tools are:
 
 2) In cases where one wants to use atom types including connectivity and
    hybridization information, it is necessary to use OpenBabel to convert the
-   Cartesian coordinates to SYBYL Mol2 (sy2) and MNA (mna) formats.  
+   Cartesian coordinates to SYBYL Mol2 (sy2) and MNA (mna) formats.
 
 The best way to take advantage of these two optional tools is probably to use
 the attached driver script (ArbAlign-driver.py) The syntax looks like
@@ -323,12 +316,12 @@ the attached driver script (ArbAlign-driver.py) The syntax looks like
    epilog = """
 The code will provide the following:
 1) The initial Kabsch RMSD
-2) The final Kabsch RMSD after the application of the Kuhn-Munkres algorithm 
+2) The final Kabsch RMSD after the application of the Kuhn-Munkres algorithm
 3) The coordinates corresponding to the best alignment of B on A to a file called B-aligned_to-A.xyz
 
 If you find this script useful for any publishable work, please cite the corresponding paper:
   Berhane Temelso, Joel M. Mabey, Toshiro Kubota, Nana Appiah-padi, George C. Shields
-  J. Chem. Info. Model. 2017, 57(5), 1045-1054 
+  J. Chem. Info. Model. 2017, 57(5), 1045-1054
 """
 
    # Parse arguments and provide usage information when necessary
@@ -348,40 +341,40 @@ If you find this script useful for any publishable work, please cite the corresp
    # Read in original coordinates and labels of xyz1 and xyz2
    a_labels, a_coords, NA_a = read_xyz(args.xyz1, args.noHydrogens)
    b_labels, b_coords, NA_b = read_xyz(args.xyz2, args.noHydrogens)
-   b_init_labels = b_labels 
+   b_init_labels = b_labels
    b_init_coords = b_coords
-   
+
    #Calculate the initial unsorted all-atom RMSD as a baseline
    A_all = np.array(a_coords)
    B_all = np.array(b_coords)
 
-   #If the two molecules are of the same size, get 
+   #If the two molecules are of the same size, get
    if NA_a == NA_b:
       InitRMSD_unsorted = kabsch(A_all,B_all)
    else:
-      print "Error: unequal number of atoms. " + str(NA_a) + " is not equal to " + str(NA_b) 
+      print("Error: unequal number of atoms. " + str(NA_a) + " is not equal to " + str(NA_b))
       sys.exit()
 
    """
-   If the initial RMSD is zero (<0.001), then the structured are deemed identical already and 
+   If the initial RMSD is zero (<0.001), then the structured are deemed identical already and
    we don't need to do any reordering, swapping, or reflections
    """
    if InitRMSD_unsorted < 0.001:
-      print "The structures are identical. No reordering, swapping or reflection needed."
-      print "All-atom RMSD: %2.3f" % float(InitRMSD_unsorted)
+      print("The structures are identical. No reordering, swapping or reflection needed.")
+      print("All-atom RMSD: %2.3f" % float(InitRMSD_unsorted))
       name = str(args.xyz2.split(".xyz")[0]) + "-aligned_to-" + str(args.xyz1)
-      write_to_xyz(num_atoms, name, b_labels, b_coords)
-      print "Best alignment of " + str(args.xyz2) + " on " + str(args.xyz1) + " is written to " + str(name)
+      write_to_xyz(NA_a, name, b_labels, b_coords)
+      print("Best alignment of " + str(args.xyz2) + " on " + str(args.xyz1) + " is written to " + str(name))
       sys.exit()
 
    #If ignoring hydrogens, the coordinates are written to a file with "noHydrogens.xyz" ending
    if args.noHydrogens:
       name = str(args.xyz1.split(".xyz")[0]) + "-noHydrogens" + ".xyz"
       write_to_xyz(NA_a, name, a_labels, a_coords)
-      print "Coordinates of " + str(args.xyz1) + " without hydrogens is written to " + str(name)
+      print("Coordinates of " + str(args.xyz1) + " without hydrogens is written to " + str(name))
 
    """
-   Read in the original coordinates and labels of xyz1 and xyz2, 
+   Read in the original coordinates and labels of xyz1 and xyz2,
    and sort them by atom labels so that atoms of the same label/name are grouped together
 
    Then, count how many types of atoms, and determine their numerical frequency
@@ -399,27 +392,20 @@ If you find this script useful for any publishable work, please cite the corresp
    Atom_freq_b = dict(Counter(b_labels))
 
    """
-   If the number and type of atoms in the two structures are not equal, exit with 
+   If the number and type of atoms in the two structures are not equal, exit with
    an error message
    """
    if (NA_a == NA_b) & (Uniq_a == Uniq_b) & (Atom_freq_a == Atom_freq_b) :
       num_atoms = NA_a
       num_uniq = N_uniq_a
-      Uniq = Uniq_a  #list(set(a_labels))
+      Uniq = Uniq_a
       Atom_freq = Atom_freq_a
-      #del Atom_freq['H']
-      #print Atom_freq
       Sorted_Atom_freq = sorted(Atom_freq.items(), key=operator.itemgetter(1), reverse=True)
-      print Sorted_Atom_freq
-      """
-      Atom = sorted(Uniq, key=operator.itemgetter(0), reverse=True)
-      print Atom
-      print num_uniq
-      """
+      print(Sorted_Atom_freq)
    else:
-      print "Unequal number or type of atoms. Exiting ... "
-      print "Atoms in 1st molecule" +str(Atom_freq_a)
-      print "Atoms in 2nd molecule" +str(Atom_freq_b)
+      print("Unequal number or type of atoms. Exiting ... ")
+      print("Atoms in 1st molecule" + str(Atom_freq_a))
+      print("Atoms in 2nd molecule" + str(Atom_freq_b))
       sys.exit()
 
    A_all = np.array(a_coords)
@@ -427,48 +413,38 @@ If you find this script useful for any publishable work, please cite the corresp
    B_all = np.array(b_coords)
    B_all = B_all - sum(B_all) / len(B_all)
    InitRMSD_sorted = kabsch(A_all,B_all)
-   
-   """
-   Dynamically generate hashes of coordinates and atom indices for every atom type
-   """
-   a_Coords = {}
-   a_Indices = {}
-   b_Coords = {}
-   b_Indices = {}
-   Perm = {}
-   for i in range(len(Uniq)):
-      a_Coords[Uniq[i]]  = 'a_' + Uniq[i] + 'coords' 
-      b_Coords[Uniq[i]]  = 'b_' + Uniq[i] + 'coords' 
-      a_Indices[Uniq[i]] = 'a_' + Uniq[i] + 'indices' 
-      b_Indices[Uniq[i]] = 'b_' + Uniq[i] + 'indices' 
-      Perm[Uniq[i]]      = 'perm_' + Uniq[i]
-      #print "Atom_freq is " + str(Atom_freq[Uniq[i]]) 
-      vars()[Perm[Uniq[i]]] = []
-      #vars()[Perm[Uniq[i]]] = build_perm(Atom_freq[Uniq[i]])
-      #for n in range(Atom_freq[Uniq[i]]): 
-      #   vars()[Perm[Uniq[i]]] += [(n,n)]
-      vars()[a_Coords[Uniq[i]]]  = parse_for_atom(a_labels, a_coords, str(Uniq[i]))
-      vars()[a_Indices[Uniq[i]]] = get_atom_indices(a_labels, str(Uniq[i]))
-      #print Uniq[i]
-      #print vars()[a_Coords[Uniq[i]]]
-      vars()[b_Coords[Uniq[i]]]  = parse_for_atom(b_labels, b_coords, str(Uniq[i]))
-      vars()[b_Indices[Uniq[i]]] = get_atom_indices(b_labels, str(Uniq[i]))
-      #print vars()[b_Indices[Uniq[i]]]
 
-   l = 0 
-   A = np.array(vars()[a_Coords[Uniq[l]]])
+   """
+   Build dicts of coordinates and atom indices for every atom type.
+   Using explicit dicts instead of vars() for Python 3 compatibility.
+   """
+   a_coords_by_atom = {}
+   b_coords_by_atom = {}
+   a_indices_by_atom = {}
+   b_indices_by_atom = {}
+   perm_by_atom = {}
+
+   for atom in Uniq:
+      perm_by_atom[atom] = []
+      a_coords_by_atom[atom] = parse_for_atom(a_labels, a_coords, atom)
+      a_indices_by_atom[atom] = get_atom_indices(a_labels, atom)
+      b_coords_by_atom[atom] = parse_for_atom(b_labels, b_coords, atom)
+      b_indices_by_atom[atom] = get_atom_indices(b_labels, atom)
+
+   l = 0
+   A = np.array(a_coords_by_atom[Uniq[l]])
    A = A - sum(A) / len(A)
-   B = np.array(vars()[b_Coords[Uniq[l]]])
+   B = np.array(b_coords_by_atom[Uniq[l]])
    B = B - sum(B) / len(B)
 
    '''
-   For each atom type, we can do a Kuhn-Munkres assignment in the initial 
+   For each atom type, we can do a Kuhn-Munkres assignment in the initial
    coordinates or the many swaps and reflections thereof
 
    If a single Kuhn-Munkres assignment is requested with a -s or --simple flag,
-   no swaps and reflections are considered. Otherwise, the default is to perform 
-   a combination of 6 axes swaps and 8 reflections and do Kuhn-Munkres assignment 
-   on all 48 combinations. 
+   no swaps and reflections are considered. Otherwise, the default is to perform
+   a combination of 6 axes swaps and 8 reflections and do Kuhn-Munkres assignment
+   on all 48 combinations.
    '''
    if args.simple:      # will do nothing
       swaps = [(0, 1, 2)]
@@ -488,85 +464,76 @@ If you find this script useful for any publishable work, please cite the corresp
       l = 0
       cost_matrix = np.array([[np.linalg.norm(a - b) \
                                   for b in B_t[i][0]] for a in A])
-      #LAP = hungarian.lap(cost_matrix)
       LAP0, LAP1 = linear_sum_assignment(cost_matrix)
-      vars()[Perm[Uniq[l]]] = []
+      perm_by_atom[Uniq[l]] = []
       for j in range(len(LAP1)):
-         vars()[Perm[Uniq[l]]] += [(j,LAP1[j])]
-      vars()[Perm[Uniq[l]]] = sorted( vars()[Perm[Uniq[l]]], key = lambda x: x[0])
-      vars()[Perm[Uniq[l]]] = [x[1] for x in vars()[Perm[Uniq[l]]]]
+         perm_by_atom[Uniq[l]] += [(j, LAP1[j])]
+      perm_by_atom[Uniq[l]] = sorted(perm_by_atom[Uniq[l]], key=lambda x: x[0])
+      perm_by_atom[Uniq[l]] = [x[1] for x in perm_by_atom[Uniq[l]]]
 
-      # If there's more than one atom type, loop through each unique atom type 
+      # If there's more than one atom type, loop through each unique atom type
       if num_uniq == 1:
-         #print str(vars()[b_Indices[Uniq[l]]])
-         b_perm = permute_atoms(b_coords, vars()[Perm[Uniq[l]]], vars()[b_Indices[Uniq[l]]])
+         b_perm = permute_atoms(b_coords, perm_by_atom[Uniq[l]], b_indices_by_atom[Uniq[l]])
          b_final = transform_coords(b_perm, B_t[i][1], B_t[i][2])
          if args.verbose:
-            print str(Uniq[l]) + " Swap: " + str(B_t[i][1]) + " Refl: " + str(B_t[i][2]) + " RMSD: " + str(kabsch(a_coords, b_final)) + " " + str(vars()[Perm[Uniq[l]]])
-         rmsds.append([kabsch(a_coords, b_final), B_t[i][1], B_t[i][2], b_final, vars()[Perm[Uniq[l]]]])
-         rmsds = sorted(rmsds, key = lambda x: x[0])
-      else: 
-         #print str(vars()[b_Indices[Uniq[l]]])
-         b_perm = permute_atoms(b_coords, vars()[Perm[Uniq[l]]], vars()[b_Indices[Uniq[l]]])
+            print(str(Uniq[l]) + " Swap: " + str(B_t[i][1]) + " Refl: " + str(B_t[i][2]) + " RMSD: " + str(kabsch(a_coords, b_final)) + " " + str(perm_by_atom[Uniq[l]]))
+         rmsds.append([kabsch(a_coords, b_final), B_t[i][1], B_t[i][2], b_final, perm_by_atom[Uniq[l]]])
+         rmsds = sorted(rmsds, key=lambda x: x[0])
+      else:
+         b_perm = permute_atoms(b_coords, perm_by_atom[Uniq[l]], b_indices_by_atom[Uniq[l]])
          b_trans = transform_coords(b_perm, B_t[i][1], B_t[i][2])
-         #print str(b_trans)
-         #vars()[b_Coords[Uniq[l+1]]] = parse_for_atom(b_labels, b_trans, Uniq[l+1])
          while l < num_uniq:
             if l > 0:
-               vars()[b_Coords[Uniq[l]]] = parse_for_atom(b_labels, b_final, Uniq[l])
+               b_coords_by_atom[Uniq[l]] = parse_for_atom(b_labels, b_final, Uniq[l])
             else:
-               vars()[b_Coords[Uniq[l]]] = parse_for_atom(b_labels, b_trans, Uniq[l])
-            cost_matrix = np.array([[np.linalg.norm(a- b) \
-                                         for b in np.array(vars()[b_Coords[Uniq[l]]])] \
-                                         for a in np.array(vars()[a_Coords[Uniq[l]]])])
-            #LAP = hungarian.lap(cost_matrix)
+               b_coords_by_atom[Uniq[l]] = parse_for_atom(b_labels, b_trans, Uniq[l])
+            cost_matrix = np.array([[np.linalg.norm(a - b) \
+                                         for b in np.array(b_coords_by_atom[Uniq[l]])] \
+                                         for a in np.array(a_coords_by_atom[Uniq[l]])])
             LAP0, LAP1 = linear_sum_assignment(cost_matrix)
-            vars()[Perm[Uniq[l]]] = []
+            perm_by_atom[Uniq[l]] = []
             for k in range(len(LAP1)):
-               vars()[Perm[Uniq[l]]] += [(k,LAP1[k])]
-            vars()[Perm[Uniq[l]]] = sorted( vars()[Perm[Uniq[l]]], key = lambda x: x[0])
-            vars()[Perm[Uniq[l]]] = [x[1] for x in vars()[Perm[Uniq[l]]]]
-            #print str(vars()[b_Indices[Uniq[l]]])
-            b_final = permute_atoms(b_trans, vars()[Perm[Uniq[l]]], vars()[b_Indices[Uniq[l]]])
+               perm_by_atom[Uniq[l]] += [(k, LAP1[k])]
+            perm_by_atom[Uniq[l]] = sorted(perm_by_atom[Uniq[l]], key=lambda x: x[0])
+            perm_by_atom[Uniq[l]] = [x[1] for x in perm_by_atom[Uniq[l]]]
+            b_final = permute_atoms(b_trans, perm_by_atom[Uniq[l]], b_indices_by_atom[Uniq[l]])
             b_trans = b_final
             l += 1
-            q = l - 1 
+            q = l - 1
             if args.verbose:
-                print str(Uniq[q]) + " Swap: " + str(B_t[i][1]) + " Refl: " + str(B_t[i][2]) + " RMSD: " + str(kabsch(a_coords, b_final)) + " " + str(vars()[Perm[Uniq[q]]])
+                print(str(Uniq[q]) + " Swap: " + str(B_t[i][1]) + " Refl: " + str(B_t[i][2]) + " RMSD: " + str(kabsch(a_coords, b_final)) + " " + str(perm_by_atom[Uniq[q]]))
             rmsds.append([kabsch(a_coords, b_final), B_t[i][1], B_t[i][2], b_final])
-            rmsds = sorted(rmsds, key = lambda x: x[0])
-            #print "Permutation: " + str(vars()[Perm[Uniq[q]]])
-   
-   if not args.simple:
-      print "Swap Transform: " + str(rmsds[0][1])
-      print "Reflection Transform: " + str(rmsds[0][2])
+            rmsds = sorted(rmsds, key=lambda x: x[0])
 
-   #print "Permutation: " + str(rmsds[0][4])
+   if not args.simple:
+      print("Swap Transform: " + str(rmsds[0][1]))
+      print("Reflection Transform: " + str(rmsds[0][2]))
+
    FinalRMSD = float(rmsds[0][0])
-   if FinalRMSD < float(InitRMSD_unsorted): 
+   if FinalRMSD < float(InitRMSD_unsorted):
       if not args.verbose:
-         print "Please use the -v or --verbose options to see optimal reorderings"
-      print "Initial unsorted RMSD: %2.3f" % float(InitRMSD_unsorted)
-      print "Initial   sorted RMSD: %2.3f" % float(InitRMSD_sorted)
-      print "Best             RMSD: %2.3f" % float(rmsds[0][0])
+         print("Please use the -v or --verbose options to see optimal reorderings")
+      print("Initial unsorted RMSD: %2.3f" % float(InitRMSD_unsorted))
+      print("Initial   sorted RMSD: %2.3f" % float(InitRMSD_sorted))
+      print("Best             RMSD: %2.3f" % float(rmsds[0][0]))
    else:
-      print "The initial alignment is already optimal."
-      print "Initial and final RMSD: %2.3f" % float(InitRMSD_unsorted)
+      print("The initial alignment is already optimal.")
+      print("Initial and final RMSD: %2.3f" % float(InitRMSD_unsorted))
 
    if args.noHydrogens:
       name = str(args.xyz2.split(".xyz")[0]) + "-aligned_to-" + \
-             str(args.xyz1.split(".xyz")[0]) + "-noHydrogens.xyz" 
+             str(args.xyz1.split(".xyz")[0]) + "-noHydrogens.xyz"
    else:
       name = str(args.xyz2.split(".xyz")[0]) + "-aligned_to-" + str(args.xyz1)
 
-   if FinalRMSD < float(InitRMSD_unsorted): 
+   if FinalRMSD < float(InitRMSD_unsorted):
       b_final_labels, b_final_coords = permute_all_atoms(b_labels, rmsds[0][3], order)
    else:
       b_final_labels = b_init_labels
       b_final_coords = b_init_coords
 
    write_to_xyz(num_atoms, name, b_final_labels, b_final_coords)
-   print "Best alignment of " + str(args.xyz2) + " with " + str(args.xyz1) + " is written to " + str(name)
+   print("Best alignment of " + str(args.xyz2) + " with " + str(args.xyz1) + " is written to " + str(name))
 
 if __name__ == "__main__":
    main()

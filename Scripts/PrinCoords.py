@@ -1,4 +1,4 @@
-#!/usr/bin/env python2.7
+#!/usr/bin/env python3
 
 """
 moi.py
@@ -15,20 +15,20 @@ a discussion.
 Anywhere "ref" is optional defaults to the center of mass
 except where indicated.
 The "sel" argument is always a list of Atoms.
-""" 
+"""
 
 import sys
 import math
 from textwrap import dedent
-from ConfigParser import ConfigParser
+from configparser import ConfigParser
 from operator import mul
-from itertools import izip
+from functools import reduce
 from numpy import *
 from numpy.linalg import *
 
 PLANCK = 6.626068e-34
 PLANCK_SQR = PLANCK**2
-C = 2.99792458e8 
+C = 2.99792458e8
 BOLTZ = 1.3806503e-23
 NA = 6.022e23
 SQRT_PI = math.sqrt(math.pi)
@@ -38,73 +38,73 @@ elements = {
              'H': 1.00782503207,
              'D': 2.0141017778,
              'T': 3.0160492777,
-             'HE': 4.002602, 
+             'HE': 4.002602,
              'C12': 12.000000,
              'C13': 13.0033548378,
              'O16': 16.00,
              'O18': 18.00,
-             'C' : 12.0107, 
-             'N' : 14.00674, 
-             'O' : 15.9994, 
-             'F' : 18.9984032, 
-             'NE' : 20.1797, 
-             'NA' : 22.98977, 
-             'MG' : 24.305, 
-             'AL' : 26.981538, 
-             'SI' : 28.0855, 
-             'P' : 30.973761, 
-             'S' : 32.066, 
-             'CL' : 35.4527, 
-             'AR' : 39.948, 
-             'K' : 39.0983, 
-             'CA' : 40.078, 
-             'SC' : 44.95591, 
-             'TI' : 47.867, 
-             'V' : 50.9415, 
-             'CR' : 51.9961, 
-             'Mn' : 54.938049, 
-             'FE' : 55.845, 
-             'CO' : 58.9332, 
-             'NI' : 58.6934, 
-             'CO' : 63.546, 
-             'ZN' : 65.39, 
-             'GA' : 69.723, 
-             'GE' : 72.61, 
-             'AS' : 74.9216, 
-             'SE' : 78.96, 
-             'BR' : 79.904, 
-             'KR' : 83.8, 
-             'RB' : 85.4678, 
-             'SR' : 87.62, 
-             'Y' : 88.90585, 
-             'ZR' : 91.224, 
-             'NB' : 92.90638, 
-             'MO' : 95.94, 
-             'TC' : -98, 
-             'RU' : 101.07, 
-             'RH' : 102.9055, 
-             'PD' : 106.42, 
-             'AG' : 107.8682, 
-             'CD' : 112.411, 
-             'IN' : 114.818, 
-             'SN' : 118.71, 
-             'SB' : 121.76, 
-             'TE' : 127.6, 
-             'I' : 126.90447, 
-             'XE' : 131.29, 
-             'CS' : 132.90545, 
-             'BA' : 137.327, 
-             'HF' : 178.49, 
-             'TA' : 180.9479, 
-             'W' : 183.84, 
-             'RE' : 186.207, 
-             'OS' : 190.23, 
-             'IS' : 192.217, 
-             'PT' : 195.078, 
-             'AU' : 196.96655, 
-             'HG' : 200.59, 
-             'TL' : 204.3833, 
-             'PB' : 207.2, 
+             'C' : 12.0107,
+             'N' : 14.00674,
+             'O' : 15.9994,
+             'F' : 18.9984032,
+             'NE' : 20.1797,
+             'NA' : 22.98977,
+             'MG' : 24.305,
+             'AL' : 26.981538,
+             'SI' : 28.0855,
+             'P' : 30.973761,
+             'S' : 32.066,
+             'CL' : 35.4527,
+             'AR' : 39.948,
+             'K' : 39.0983,
+             'CA' : 40.078,
+             'SC' : 44.95591,
+             'TI' : 47.867,
+             'V' : 50.9415,
+             'CR' : 51.9961,
+             'Mn' : 54.938049,
+             'FE' : 55.845,
+             'CO' : 58.9332,
+             'NI' : 58.6934,
+             'CO' : 63.546,
+             'ZN' : 65.39,
+             'GA' : 69.723,
+             'GE' : 72.61,
+             'AS' : 74.9216,
+             'SE' : 78.96,
+             'BR' : 79.904,
+             'KR' : 83.8,
+             'RB' : 85.4678,
+             'SR' : 87.62,
+             'Y' : 88.90585,
+             'ZR' : 91.224,
+             'NB' : 92.90638,
+             'MO' : 95.94,
+             'TC' : -98,
+             'RU' : 101.07,
+             'RH' : 102.9055,
+             'PD' : 106.42,
+             'AG' : 107.8682,
+             'CD' : 112.411,
+             'IN' : 114.818,
+             'SN' : 118.71,
+             'SB' : 121.76,
+             'TE' : 127.6,
+             'I' : 126.90447,
+             'XE' : 131.29,
+             'CS' : 132.90545,
+             'BA' : 137.327,
+             'HF' : 178.49,
+             'TA' : 180.9479,
+             'W' : 183.84,
+             'RE' : 186.207,
+             'OS' : 190.23,
+             'IS' : 192.217,
+             'PT' : 195.078,
+             'AU' : 196.96655,
+             'HG' : 200.59,
+             'TL' : 204.3833,
+             'PB' : 207.2,
              'BI' : 208.98038
            }
 
@@ -135,8 +135,8 @@ def read_xyz(filename):
     y = float(y)
     z = float(z)
     atom = Atom(x, y, z, mass)
-    atoms.append(atom) 
-  return atoms 
+    atoms.append(atom)
+  return atoms
 
 def readXYZLabels(filename):
   s = open(filename).readlines()
@@ -155,10 +155,10 @@ def prod(alist):
 
 def molecular_mass(sel):
   """
-  Calculates the molecular mass 
+  Calculates the molecular mass
   """
   mol_mass= sum(atom.mass for atom in sel)
-  return mol_mass 
+  return mol_mass
 
 def com(sel):
   """
@@ -224,7 +224,7 @@ def tensor_moi(sel, ref=None):
 def principal_moi(sel, ref=None):
   moi = tensor_moi(sel, ref)
   pmoi = eigvalsh(moi)*1.6605e-47
-  return [PLANCK/(8*PI_SQR*pmoi[i]*1e9) for i in xrange(3)]
+  return [PLANCK/(8*PI_SQR*pmoi[i]*1e9) for i in range(3)]
 
 def rot_const(sel, ref=None):
   moi = tensor_moi(sel, ref)
@@ -233,7 +233,6 @@ def rot_const(sel, ref=None):
 
 def eigenVectors(sel, ref=None):
   moi = tensor_moi(sel, ref)
-  #eigen_vectors = eig(moi)[1]
   evals,eigen_vectors = eig(moi)
   index = evals.argsort()[::-1]
   eigen_vectors = eigen_vectors[:,index]
@@ -273,12 +272,12 @@ def rotationMatrix(A):
   Rz = [[cosines[2], -sines[2], 0], [sines[2], cosines[2], 0], [0, 0, 1]]
   R = dot(dot(Rx, Rz), Ry)
   return R
- 
+
 def printMatrix(A):
   for i in range(len(A)):
     for j in range(len(A[0])):
-      print '%8f' % A[i][j],
-    print                    
+      print('%8f' % A[i][j], end=' ')
+    print()
 
 def generateXYZFile(N, L, C):
   num_atoms = len(C)
@@ -287,10 +286,9 @@ def generateXYZFile(N, L, C):
   f.write(str(num_atoms)+'\n')
   f.write(N+'\n')
   for i in range(len(L)):
-    #f.write(str(L[i]) + ' ' + str(C[i][0]) + ' ' + str(C[i][1]) + ' ' + str(C[i][2])+'\n')
     f.write('%-2s  %12.6f  %12.6f  %12.6f \n' % (L[i], C[i][0], C[i][1], C[i][2]))
-  f.close() 
-      
+  f.close()
+
 def usage():
   u = """
       usage: moi.py configfile.cfg
@@ -307,70 +305,26 @@ def usage():
           file = Some-tetramer.xyz
           symm = 4
       """
-  print dedent(u)
+  print(dedent(u))
   sys.exit()
 
 def main():
-  '''
-  try:
-    cfgfile = sys.argv[1]
-  except:
-    usage()
-
-  files = read_config(cfgfile)
-  '''
   atomXYZ = sys.argv[1]
-  #symmetry = sys.argv[2]
   atoms = read_xyz(atomXYZ)
-  
+
   orig_coords = [[atoms[k].x, atoms[k].y, atoms[k].z] for k in range(len(atoms))]
-  #print '\nOriginal Coordinates:'
-  #printMatrix(orig_coords)
   com_atoms = com(atoms)
-  #print '\nCOM'
-  #print 'x: ', com_atoms.x, 'y: ', com_atoms.y, 'z: ', com_atoms.z
   com_coords = [[orig_coords[k][0] - com_atoms.x, orig_coords[k][1] - com_atoms.y, orig_coords[k][2] - com_atoms.z] \
                  for k in range(len(orig_coords))]
-  #print '\nCOM Coordinates'
-  #printMatrix(com_coords)
   eigen_vectors = eigenVectors(atoms)
-  #print '\nEigen Vectors'
-  #printMatrix(eigen_vectors)
-  #print '\nRotation Matrix'
-  #printMatrix(rotationMatrix(eigen_vectors))
   new_coords = dot(com_coords, eigen_vectors)
-  #print '\nNew Coordinates'
-  #printMatrix(new_coords)
-  
+
   labels = readXYZLabels(atomXYZ)
   name = atomXYZ[:-4]
   generateXYZFile(name, labels, new_coords)
 
   B = rot_const(atoms)
   M = molecular_mass(atoms)
-  #print 'Mass ', M
-  #print 'GHZ ', B
-  """
-  rot_ent = rotational_entropy(I, symm, 1.0, 298.15)
-  print
-  print "=="
-  print "file:", filename
-  print "I:", I
-  print "rot_ent:", rot_ent
-  print "=="
-  print
-  print "=="
-  print "file:", filename
-    print "=="
-  """
-  '''
-  for (filename, symm) in files:
-    atoms = read_xyz(filename)
-    B = rot_const(atoms)
-    M = molecular_mass(atoms)
-    print "MASS  ", M 
-    print "GHZ   ", B
-  '''
 
 if __name__ == "__main__":
   main()
