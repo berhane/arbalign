@@ -1,5 +1,8 @@
+__pycache__/
 *.pyc
-*.swp
-*prin*.xyz
-Misc
-Misc/*
+*.pyo
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+*-aligned_to-*.xyz
